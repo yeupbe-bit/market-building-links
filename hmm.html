@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="color-scheme" content="dark">
+  <title>Static Build Hub</title>
+  <style>
+    @font-face {
+      font-family: 'Filson Pro';
+      src: url('FilsonProHeavyItalic.woff2') format('woff2');
+      font-weight: 800; font-style: italic; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Monte Stella';
+      src: url('MonteStellaTurbo.woff2') format('woff2');
+      font-weight: 700; font-style: italic; font-display: swap;
+    }
+
+    :root {
+      --bg: #010b1f;
+      --accent: #1afc94;
+      --accent-dark: #03d679;
+      --card-top: rgba(23, 46, 64, 0.5);
+      --card-bottom: rgba(22, 37, 56, 0.5);
+      --text: #1afc94;
+      --danger: #ff3b30;
+    }
+
+    * { box-sizing: border-box; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+    html { scrollbar-width: none; -ms-overflow-style: none; }
+
+    * { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+    input, button, a, .container, .image, .tag, .icon-btn, .menu-item,
+    .btn-in, .btn-primary, .btn-secondary, .btn-danger, textarea {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none;
+      outline: none;
+    }
+    input, textarea { -webkit-user-select: text; user-select: text; }
+    input:focus-visible, button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+
+    body {
+      background-color: var(--bg);
+      width: 100%;
+      font-family: 'Filson Pro', 'Arial Black', system-ui, sans-serif;
+      font-weight: 800; font-style: italic;
+      color: var(--text);
+      margin: 0; height: auto;
+      scrollbar-width: none; -ms-overflow-style: none;
+      padding-bottom: 3vh;
+      -webkit-user-select: none; user-select: none;
+    }
+
+    /* Header */
+    .top-box {
+      background-color: rgba(13, 27, 38, 0.95);
+      display: flex; width: 100%; height: auto;
+      flex-direction: column;
+      padding: 5px 0 5px;
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    }
+    .top-box h1 {
+      font-family: 'Monte Stella', 'Arial Black', system-ui, sans-serif;
+      font-weight: 700; font-style: italic; line-height: 1;
+      font-size: clamp(2rem, 5vw, 2.5rem);
+      text-shadow: 0 0 4px rgba(26, 252, 148, 0.25);
+      text-align: center; margin: 0;
+    }
+    .top-box > p {
+      font-family: 'Monte Stella', 'Arial Black', system-ui, sans-serif;
+      font-weight: 700; font-style: italic; text-align: center;
+      font-size: 0.8rem;
+      text-shadow: 0 0 1px rgba(26, 252, 148, 0.4);
+      margin: 0;
+    }
+    .top-box span.white { color: #fff; text-shadow: 0 0 2px rgba(255,255,255,0.4); }
+
+    .header-actions {
+      position: absolute; top: 50%; right: 12px;
+      transform: translateY(-50%);
+      display: flex; gap: 8px; align-items: center;
+      z-index: 45;
+    }
+    .icon-btn {
+      background: rgba(26, 252, 148, 0.1);
+      border: 1px solid rgba(26, 252, 148, 0.5);
+      color: var(--accent);
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s cubic-bezier(0.175,0.885,0.32,1.275), background 0.15s ease, filter 0.1s ease;
+      padding: 0;
+    }
+    .icon-btn svg { width: 16px; height: 16px; display: block; }
+    .icon-btn:active { filter: brightness(0.88); transform: scale(0.92); }
+
+    /* Menu */
+    .menu-backdrop {
+      position: fixed; inset: 0;
+      background: transparent;
+      display: none; z-index: 40;
+    }
+    .menu-backdrop.open { display: block; }
+    .menu-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      background: #0b2027;
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: 0 0 24px rgba(26, 252, 148, 0.3);
+      min-width: 180px;
+      padding: 6px;
+      z-index: 41;
+      transform-origin: top right;
+      animation: menuIn 0.15s ease-out;
+    }
+    @keyframes menuIn {
+      from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .menu-anchor {
+      position: absolute;
+      top: 50%; right: 12px;
+      transform: translateY(-50%);
+      z-index: 42;
+    }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      font: inherit; font-size: 0.88rem;
+      padding: 10px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s ease;
+    }
+    .menu-item:hover, .menu-item:active { background: rgba(26, 252, 148, 0.12); }
+    .menu-item svg { width: 16px; height: 16px; color: var(--accent); flex-shrink: 0; }
+
+    .top-box .bottom-line {
+      position: absolute; background-color: var(--accent);
+      height: 1px; bottom: 0; width: 100%; left: 0;
+    }
+    .top-box .glow {
+      position: absolute; height: 10px; bottom: -10px; left: 0; right: 0;
+      background: linear-gradient(to bottom, rgba(26,252,148,0.2), transparent);
+      pointer-events: none; animation: pulse 4s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .tag {
+      display: inline-block;
+      background: linear-gradient(to bottom, var(--accent), var(--accent-dark));
+      color: var(--bg);
+      padding: 4px 12px 4px 10px; border-radius: 16px;
+      margin-left: 5vw; box-shadow: 0 0 8px rgba(26,252,148,0.4);
+      font-size: 1rem; margin-top: 4vh;
+    }
+
+    /* Build rows */
+    .main-container {
+      margin-top: 2.5vh;
+      display: flex; overflow-x: auto;
+      -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.35) 0%, black 3%, black 97%, rgba(0,0,0,0.35) 100%);
+      mask-image: linear-gradient(to right, rgba(0,0,0,0.35) 0%, black 3%, black 97%, rgba(0,0,0,0.35) 100%);
+      scroll-snap-type: x;
+      padding: 0.5rem 5vw; gap: 5vw;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .main-container::-webkit-scrollbar { display: none; }
+    .main-container:empty::after {
+      content: "No builds yet. Tap the menu to add one.";
+      color: rgba(26, 252, 148, 0.55);
+      font-size: 0.95rem; padding: 20px 0;
+    }
+
+    .container {
+      flex: 0 0 auto; scroll-snap-align: start;
+      padding: 5px;
+      background: linear-gradient(to bottom, var(--card-top), var(--card-bottom));
+      height: 200px; width: 300px; border-radius: 0.5rem;
+      display: flex; flex-direction: column; align-items: center;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .container:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 14px rgba(26, 252, 148, 0.25);
+    }
+    .container .image {
+      width: 14.1rem; height: 6rem;
+      aspect-ratio: 2.35 / 1;
+      object-fit: cover; object-position: center;
+      display: block; border-radius: 0.25rem;
+      margin-top: 15px; background: #0d262e;
+    }
+    .container p {
+      text-align: center; margin: 10px 50px 0;
+      font-size: 1rem; line-height: 1;
+      text-shadow: 0 0 2px rgba(0, 0, 0, 0.3);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      min-width: 0; width: calc(100% - 100px);
+    }
+    .container .btn-in {
+      display: block; width: auto; text-align: center;
+      margin-top: 1rem;
+      font-family: inherit; font-weight: 800; font-style: italic;
+      background: linear-gradient(to bottom, var(--accent), var(--accent-dark));
+      color: var(--bg);
+      padding: 2px 12px 2px 10px; border-radius: 16px;
+      margin-left: auto; margin-right: auto;
+      box-shadow: 0 0 8px rgba(26, 252, 148, 0.4);
+      font-size: 0.8rem; border: 0; cursor: pointer;
+      transition: transform 0.1s cubic-bezier(0.175,0.885,0.32,1.275), filter 0.1s ease;
+    }
+    .container .btn-in:active { filter: brightness(0.88); transform: scale(0.97); }
+
+    .footnote {
+      margin: 8vh 15vw 0; text-align: center; font-size: 0.65rem;
+      text-shadow: 0 0 2px rgba(0,0,0,0.2);
+      color: rgba(26, 252, 148, 0.7);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(2, 10, 14, 0.84);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-window {
+      background: #0b2027;
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 36px rgba(26, 252, 148, 0.25);
+      border-radius: 12px; max-width: 720px; width: 100%;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal-window.small { max-width: 460px; }
+    .modal-image {
+      width: 100%; max-height: 400px;
+      object-fit: cover; background: #07161b; display: block;
+    }
+    .modal-content { padding: 20px; color: var(--text); }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; margin-bottom: 10px;
+    }
+    .modal-header h2 {
+      font-family: 'Monte Stella', 'Arial Black', system-ui, sans-serif;
+      font-size: 1.05rem; font-weight: 700; font-style: italic;
+      margin: 0; color: #fff; word-break: break-word;
+    }
+    .modal-author { font-size: 0.78rem; color: var(--accent); margin: 4px 0 0; }
+    .modal-close {
+      background: rgba(26, 252, 148, 0.1); color: var(--text);
+      border: 1px solid rgba(26, 252, 148, 0.4);
+      width: 34px; height: 34px; border-radius: 50%;
+      font-size: 1rem; cursor: pointer; flex-shrink: 0;
+    }
+
+    .modal-link-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #07161b;
+      border: 1px solid rgba(26, 252, 148, 0.25);
+      border-radius: 20px;
+      padding: 6px 12px 6px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-style: normal;
+      font-size: 0.78rem;
+      color: rgba(26, 252, 148, 0.85);
+      margin: 10px 0 16px;
+      max-width: 100%;
+    }
+    .modal-link-chip svg { width: 12px; height: 12px; flex-shrink: 0; }
+    .modal-link-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .modal-actions {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .modal-actions .spacer { flex: 1 1 auto; }
+
+    /* Buttons */
+    .btn-primary {
+      background: linear-gradient(to bottom, var(--accent), var(--accent-dark));
+      color: var(--bg); border: 0;
+      padding: 10px 18px; border-radius: 16px;
+      font: inherit; font-style: italic; font-weight: 800; font-size: 0.9rem;
+      cursor: pointer; box-shadow: 0 0 8px rgba(26,252,148,0.4);
+      transition: transform 0.1s cubic-bezier(0.175,0.885,0.32,1.275), filter 0.1s ease;
+    }
+    .btn-primary:active { filter: brightness(0.88); transform: scale(0.97); }
+    .btn-primary[disabled] { opacity: 0.55; cursor: not-allowed; filter: none; transform: none; }
+
+    .btn-secondary {
+      background: linear-gradient(to bottom, var(--accent), var(--accent-dark));
+      color: var(--bg); border: 0;
+      padding: 10px 18px; border-radius: 16px;
+      font: inherit; font-style: italic; font-weight: 800; font-size: 0.9rem;
+      cursor: pointer; box-shadow: 0 0 8px rgba(26,252,148,0.4);
+      transition: transform 0.1s cubic-bezier(0.175,0.885,0.32,1.275), filter 0.1s ease;
+    }
+    .btn-secondary:active { filter: brightness(0.88); transform: scale(0.97); }
+    .btn-secondary[disabled] { opacity: 0.55; cursor: not-allowed; filter: none; transform: none; }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff; border: 0;
+      padding: 10px 18px; border-radius: 16px;
+      font: inherit; font-style: italic; font-weight: 800; font-size: 0.9rem;
+      cursor: pointer; box-shadow: 0 0 8px rgba(255, 59, 48, 0.4);
+      transition: transform 0.1s cubic-bezier(0.175,0.885,0.32,1.275), filter 0.1s ease;
+    }
+    .btn-danger:active { filter: brightness(0.88); transform: scale(0.97); }
+
+    /* Forms */
+    .field-label {
+      display: block; font-size: 0.72rem; letter-spacing: 0.05em;
+      color: rgba(26, 252, 148, 0.7); margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .url-input, .json-input {
+      width: 100%; background: #07161b;
+      border: 1px solid rgba(26, 252, 148, 0.3);
+      color: var(--text); padding: 10px 12px;
+      border-radius: 8px; font: inherit; font-size: 0.85rem;
+      font-style: normal; outline: none;
+    }
+    .url-input:focus, .json-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(26, 252, 148, 0.2);
+    }
+    .json-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem; resize: vertical; min-height: 160px;
+      line-height: 1.5;
+    }
+    .status-msg {
+      margin-top: 10px; font-size: 0.82rem;
+      color: rgba(26, 252, 148, 0.7); min-height: 1.2em;
+    }
+    .status-msg.error { color: #ff7b74; }
+
+    .io-actions {
+      display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;
+    }
+    .io-actions .btn-primary,
+    .io-actions .btn-secondary { flex: 1 1 auto; text-align: center; }
+
+    .copied-toast { font-size: 0.82rem; font-weight: 700; color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <div class="top-box">
+    <h1>STATIC BUILD HUB</h1>
+    <p>ALL OF YOUR CAR NEEDS IN <span class="white">ONE</span> PLACE</p>
+
+    <div class="header-actions">
+      <div class="menu-anchor" style="position: static; transform: none;">
+        <button id="menuBtn" class="icon-btn" aria-label="Menu" aria-haspopup="true" aria-expanded="false" title="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16"/>
+            <path d="M4 12h16"/>
+            <path d="M4 17h16"/>
+          </svg>
+        </button>
+        <div id="menuBackdrop" class="menu-backdrop">
+          <div id="menuDropdown" class="menu-dropdown" role="menu">
+            <button class="menu-item" id="menuAdd" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+              </svg>
+              Add Build
+            </button>
+            <button class="menu-item" id="menuIO" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12"/>
+                <path d="M7 10l5 5 5-5"/>
+                <path d="M5 21h14"/>
+              </svg>
+              Import / Export
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-line"></div>
+    <div class="glow"></div>
+  </div>
+
+  <p><span class="tag">Your Builds</span></p>
+  <section id="buildsGrid" class="main-container"></section>
+
+  <p class="footnote">This project is only a visual work at the moment, still currently building a fancy layout for the future work of the build link site. Everything is subject to change.</p>
+
+  <!-- Build detail modal -->
+  <div id="buildModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-window">
+      <img id="modalImg" class="modal-image" alt="">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2 id="modalTitle"></h2>
+            <p id="modalAuthor" class="modal-author"></p>
+          </div>
+          <button id="modalCloseBtn" class="modal-close" aria-label="Close">✕</button>
+        </div>
+        <div id="modalUrl" class="modal-link-chip" title="">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/>
+            <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>
+          </svg>
+          <span id="modalUrlText">build link</span>
+        </div>
+        <div class="modal-actions">
+          <button id="modalOpenAppBtn" class="btn-primary">Open in SSR</button>
+          <button id="modalCopyBtn" class="btn-secondary">Copy Link</button>
+          <div class="spacer"></div>
+          <button id="modalDeleteBtn" class="btn-danger">Delete</button>
+          <span id="copyFeedback" class="copied-toast"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add build modal -->
+  <div id="addModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-window small">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2>Add Build</h2>
+            <p class="modal-author">Paste a build link</p>
+          </div>
+          <button id="addCloseBtn" class="modal-close" aria-label="Close">✕</button>
+        </div>
+        <form id="buildForm">
+          <label class="field-label" for="buildUrlInput">Build URL</label>
+          <input id="buildUrlInput" class="url-input" type="text" inputmode="url"
+                 placeholder="https://www.staticshiftracing.com/b/####/" required>
+          <div id="addStatus" class="status-msg"></div>
+          <div class="io-actions">
+            <button type="submit" class="btn-primary">Add Build</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import / Export modal -->
+  <div id="ioModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-window small">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2>Import / Export</h2>
+            <p class="modal-author">One link per line</p>
+          </div>
+          <button id="ioCloseBtn" class="modal-close" aria-label="Close">✕</button>
+        </div>
+
+        <label class="field-label" for="ioTextarea">Build Links</label>
+        <textarea id="ioTextarea" class="json-input" spellcheck="false"
+                  placeholder="https://www.staticshiftracing.com/b/xxxxxxx/&#10;https://www.staticshiftracing.com/b/yyyyyyy/"></textarea>
+
+        <div id="ioStatus" class="status-msg"></div>
+
+        <div class="io-actions">
+          <button id="exportBtn" class="btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 style="width:14px;height:14px;vertical-align:-2px;margin-right:6px">
+              <path d="M12 3v12"/>
+              <path d="M7 10l5 5 5-5"/>
+              <path d="M5 21h14"/>
+            </svg>
+            Export
+          </button>
+          <button id="importBtn" class="btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 style="width:14px;height:14px;vertical-align:-2px;margin-right:6px">
+              <path d="M12 21V9"/>
+              <path d="M7 14l5-5 5 5"/>
+              <path d="M5 3h14"/>
+            </svg>
+            Import
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WORKER_SCRAPE_BASE = "https://builder-market.yeupbe.workers.dev/scrape";
+    const STORAGE_KEY = "ssr_builds_v2";
+
+    const FALLBACK_IMAGE =
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="340" viewBox="0 0 800 340">
+          <rect width="800" height="340" fill="#07161b"/>
+          <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
+                fill="#8fb3b5" font-family="sans-serif" font-size="20">
+            SSR BUILD PREVIEW UNAVAILABLE
+          </text>
+        </svg>`
+      );
+
+    /* Element refs */
+    const buildsGrid = document.getElementById("buildsGrid");
+
+    const menuBtn       = document.getElementById("menuBtn");
+    const menuBackdrop  = document.getElementById("menuBackdrop");
+    const menuDropdown  = document.getElementById("menuDropdown");
+    const menuAdd       = document.getElementById("menuAdd");
+    const menuIO        = document.getElementById("menuIO");
+
+    const modal           = document.getElementById("buildModal");
+    const modalImg        = document.getElementById("modalImg");
+    const modalTitle      = document.getElementById("modalTitle");
+    const modalAuthor     = document.getElementById("modalAuthor");
+    const modalUrlChip    = document.getElementById("modalUrl");
+    const modalUrlText    = document.getElementById("modalUrlText");
+    const modalCloseBtn   = document.getElementById("modalCloseBtn");
+    const modalOpenAppBtn = document.getElementById("modalOpenAppBtn");
+    const modalCopyBtn    = document.getElementById("modalCopyBtn");
+    const modalDeleteBtn  = document.getElementById("modalDeleteBtn");
+    const copyFeedback    = document.getElementById("copyFeedback");
+
+    const addModal     = document.getElementById("addModal");
+    const addCloseBtn  = document.getElementById("addCloseBtn");
+    const buildForm    = document.getElementById("buildForm");
+    const buildUrlInput= document.getElementById("buildUrlInput");
+    const addStatus    = document.getElementById("addStatus");
+
+    const ioModal     = document.getElementById("ioModal");
+    const ioCloseBtn  = document.getElementById("ioCloseBtn");
+    const ioTextarea  = document.getElementById("ioTextarea");
+    const exportBtn   = document.getElementById("exportBtn");
+    const importBtn   = document.getElementById("importBtn");
+    const ioStatus    = document.getElementById("ioStatus");
+
+    let activeBuild = null;
+    let importing = false;
+
+    /* Helpers */
+    function makeId() {
+      if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+      return `b_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function parseStrictBuildUrl(rawUrl) {
+      const trimmed = (rawUrl || "").trim();
+      if (!trimmed) return null;
+
+      let candidate = trimmed;
+      const md = candidate.match(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/i);
+      if (md) candidate = md[1];
+      if (/^(?:www\.)?staticshiftracing\.com\/b\//i.test(candidate)) {
+        candidate = `https://${candidate}`;
+      }
+
+      let parsed;
+      try { parsed = new URL(candidate); } catch { return null; }
+
+      if (!["http:", "https:"].includes(parsed.protocol)) return null;
+      const host = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+      if (host !== "staticshiftracing.com") return null;
+
+      const match = parsed.pathname.match(/^\/b\/([A-Za-z0-9_-]+)\/?$/);
+      if (!match || !match[1]) return null;
+
+      return `https://www.staticshiftracing.com/b/${match[1]}/`;
+    }
+
+    function extractLinksFromInput(raw) {
+      const text = (raw || "").trim();
+      if (!text) return [];
+
+      if (text.startsWith("[")) {
+        try {
+          const arr = JSON.parse(text);
+          if (Array.isArray(arr)) {
+            return arr
+              .map((x) => (typeof x === "string" ? x : x && x.url))
+              .filter(Boolean);
+          }
+        } catch { /* not JSON, fall through */ }
+      }
+
+      return text.split(/\r?\n|\s+/).map((s) => s.trim()).filter(Boolean);
+    }
+
+    function buildSsrAppUrl(cleanUrl) {
+      const parsed = new URL(cleanUrl);
+      const path = parsed.pathname.endsWith("/") ? parsed.pathname : `${parsed.pathname}/`;
+      return `intent://play-ssr${path}#Intent;scheme=play-ssr;package=com.timbojimbo.ssr;end`;
+    }
+
+    function openInSsrApp(cleanUrl) {
+      window.location.href = buildSsrAppUrl(cleanUrl);
+    }
+
+    function setAddStatus(text, isError = false) {
+      addStatus.textContent = text;
+      addStatus.classList.toggle("error", isError);
+    }
+    function setIoStatus(text, isError = false) {
+      ioStatus.textContent = text;
+      ioStatus.classList.toggle("error", isError);
+    }
+
+    /* Persistence */
+    function loadSavedBuilds() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        if (!Array.isArray(raw)) return [];
+        return raw
+          .map((b) => {
+            const clean = parseStrictBuildUrl(b && b.url);
+            return clean ? { ...b, id: (b && b.id) || makeId(), url: clean } : null;
+          })
+          .filter(Boolean);
+      } catch { return []; }
+    }
+    let builds = loadSavedBuilds();
+
+    function saveBuilds() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(builds)); } catch {}
+    }
+
+    /* Delete */
+    function deleteBuild(buildId) {
+      builds = builds.filter((b) => b.id !== buildId);
+      saveBuilds();
+      renderBuilds();
+      closeModal();
+    }
+
+    /* Scrape */
+    async function scrapeMetadata(cleanUrl) {
+      const fallbackAuthor = "www.staticshiftracing.com";
+      const fallbackTitle  = "Shared Build";
+      try {
+        const endpoint = `${WORKER_SCRAPE_BASE}?url=${encodeURIComponent(cleanUrl)}`;
+        const response = await fetch(endpoint);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.error) {
+          throw new Error(data.error || `Request failed (${response.status})`);
+        }
+        if (data.status === 404) {
+          throw new Error("Build not found (404)");
+        }
+        return {
+          id: makeId(),
+          url: cleanUrl,
+          title:  (data.title  || "").trim() || fallbackTitle,
+          author: (data.author || "").trim() || fallbackAuthor,
+          image:  (data.image  || "").trim() || FALLBACK_IMAGE,
+        };
+      } catch (err) {
+        return {
+          id: makeId(),
+          url: cleanUrl,
+          title: fallbackTitle,
+          author: fallbackAuthor,
+          image: FALLBACK_IMAGE,
+          _error: err.message,
+        };
+      }
+    }
+
+    /* Menu */
+    function openMenu() {
+      menuBackdrop.classList.add("open");
+      menuBtn.setAttribute("aria-expanded", "true");
+    }
+    function closeMenu() {
+      menuBackdrop.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
+    menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (menuBackdrop.classList.contains("open")) closeMenu();
+      else openMenu();
+    });
+    menuBackdrop.addEventListener("click", (e) => {
+      if (!menuDropdown.contains(e.target)) closeMenu();
+    });
+
+    /* Modals */
+    function openModal(build) {
+      const cleanUrl = parseStrictBuildUrl(build.url);
+      if (!cleanUrl) return;
+      activeBuild = { ...build, url: cleanUrl };
+      copyFeedback.textContent = "";
+      modalImg.src = build.image || FALLBACK_IMAGE;
+      modalImg.alt = build.title;
+      modalTitle.textContent = build.title;
+      modalAuthor.textContent = `by ${build.author}`;
+
+      const id = cleanUrl.replace(/\/$/, "").split("/").pop();
+      modalUrlText.textContent = id;
+      modalUrlChip.title = cleanUrl;
+      modal.classList.add("open");
+    }
+    function closeModal() {
+      modal.classList.remove("open");
+      activeBuild = null;
+    }
+
+    function openAddModal() {
+      closeMenu();
+      setAddStatus("");
+      buildUrlInput.value = "";
+      addModal.classList.add("open");
+      setTimeout(() => buildUrlInput.focus(), 80);
+    }
+    function closeAddModal() { addModal.classList.remove("open"); }
+
+    function openIoModal() {
+      closeMenu();
+      setIoStatus("");
+      ioTextarea.value = builds.map((b) => b.url).join("\n");
+      ioModal.classList.add("open");
+    }
+    function closeIoModal() { ioModal.classList.remove("open"); }
+
+    /* Render */
+    function renderBuilds() {
+      buildsGrid.innerHTML = "";
+      const seen = new Set();
+      builds = builds.filter((b) => {
+        const clean = parseStrictBuildUrl(b.url);
+        if (!clean || seen.has(clean)) return false;
+        seen.add(clean);
+        return true;
+      });
+
+      for (const build of builds) {
+        const cleanUrl = parseStrictBuildUrl(build.url);
+        if (!cleanUrl) continue;
+        const buildId = build.id || (build.id = makeId());
+
+        const card = document.createElement("article");
+        card.className = "container";
+        card.addEventListener("click", () => openModal({ ...build, id: buildId, url: cleanUrl }));
+
+        const img = document.createElement("img");
+        img.className = "image";
+        img.src = build.image || FALLBACK_IMAGE;
+        img.alt = build.title;
+        img.onerror = () => { img.src = FALLBACK_IMAGE; };
+
+        const nameEl = document.createElement("p");
+        nameEl.textContent = `${build.author}'s build`;
+
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "btn-in";
+        openBtn.textContent = "Open Build";
+        openBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openInSsrApp(cleanUrl);
+        });
+
+        card.append(img, nameEl, openBtn);
+        buildsGrid.appendChild(card);
+      }
+      saveBuilds();
+    }
+
+    /* Clipboard */
+    async function copyToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { await navigator.clipboard.writeText(text); return true; } catch {}
+      }
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.setAttribute("readonly", "");
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      helper.setSelectionRange(0, helper.value.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch {}
+      document.body.removeChild(helper);
+      return ok;
+    }
+
+    /* Add build */
+    buildForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cleanUrl = parseStrictBuildUrl(buildUrlInput.value);
+      if (!cleanUrl) {
+        setAddStatus("Only staticshiftracing.com/b/####/ links are allowed.", true);
+        return;
+      }
+      if (builds.some((b) => parseStrictBuildUrl(b.url) === cleanUrl)) {
+        setAddStatus("That build is already in your list.");
+        return;
+      }
+
+      setAddStatus("Fetching build info...");
+      const newBuild = await scrapeMetadata(cleanUrl);
+      builds.unshift(newBuild);
+      saveBuilds();
+      renderBuilds();
+
+      if (newBuild._error) {
+        setAddStatus(`Added with fallback (${newBuild._error})`, true);
+      } else {
+        setAddStatus(`Added "${newBuild.title}".`);
+      }
+      buildUrlInput.value = "";
+      setTimeout(closeAddModal, 700);
+    });
+
+    /* Export */
+    exportBtn.addEventListener("click", async () => {
+      const payload = builds.map((b) => b.url).join("\n");
+      ioTextarea.value = payload;
+      const ok = await copyToClipboard(payload);
+      setIoStatus(
+        ok
+          ? `Exported ${builds.length} link${builds.length === 1 ? "" : "s"} and copied to clipboard.`
+          : `Exported ${builds.length} link${builds.length === 1 ? "" : "s"} to the box above.`
+      );
+    });
+
+    /* Import */
+    importBtn.addEventListener("click", async () => {
+      if (importing) return;
+
+      const rawLinks = extractLinksFromInput(ioTextarea.value);
+      if (!rawLinks.length) {
+        setIoStatus("Paste at least one link first.", true);
+        return;
+      }
+
+      const existingUrls = new Set(builds.map((b) => parseStrictBuildUrl(b.url)));
+      const seen = new Set();
+      const toAdd = [];
+      let invalid = 0, dupExisting = 0, dupInput = 0;
+
+      for (const link of rawLinks) {
+        const clean = parseStrictBuildUrl(link);
+        if (!clean) { invalid++; continue; }
+        if (existingUrls.has(clean)) { dupExisting++; continue; }
+        if (seen.has(clean)) { dupInput++; continue; }
+        seen.add(clean);
+        toAdd.push(clean);
+      }
+
+      if (!toAdd.length) {
+        setIoStatus(
+          `Nothing to import. ${invalid} invalid, ${dupExisting} already saved, ${dupInput} duplicates.`,
+          true
+        );
+        return;
+      }
+
+      importing = true;
+      importBtn.disabled = true;
+      exportBtn.disabled = true;
+
+      let added = 0, failed = 0;
+      const total = toAdd.length;
+
+      for (let i = 0; i < toAdd.length; i++) {
+        const clean = toAdd[i];
+        setIoStatus(`Importing ${i + 1}/${total}...`);
+        const meta = await scrapeMetadata(clean);
+        builds.unshift(meta);
+        if (meta._error) failed++;
+        else added++;
+        saveBuilds();
+        renderBuilds();
+      }
+
+      importing = false;
+      importBtn.disabled = false;
+      exportBtn.disabled = false;
+
+      const parts = [];
+      parts.push(`Imported ${added + failed} (${added} scraped, ${failed} fallback)`);
+      if (invalid) parts.push(`${invalid} invalid`);
+      if (dupExisting) parts.push(`${dupExisting} already saved`);
+      if (dupInput) parts.push(`${dupInput} duplicates in input`);
+      setIoStatus(parts.join(" · "));
+      ioTextarea.value = builds.map((b) => b.url).join("\n");
+    });
+
+    /* Wiring */
+    menuAdd.addEventListener("click", openAddModal);
+    menuIO.addEventListener("click", openIoModal);
+
+    modalCloseBtn.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+    modalOpenAppBtn.addEventListener("click", () => {
+      if (activeBuild) openInSsrApp(activeBuild.url);
+    });
+    modalCopyBtn.addEventListener("click", async () => {
+      if (!activeBuild) return;
+      const ok = await copyToClipboard(activeBuild.url);
+      copyFeedback.textContent = ok ? "Link copied!" : "Unable to copy.";
+    });
+    modalDeleteBtn.addEventListener("click", () => {
+      if (activeBuild) deleteBuild(activeBuild.id);
+    });
+
+    addCloseBtn.addEventListener("click", closeAddModal);
+    addModal.addEventListener("click", (e) => { if (e.target === addModal) closeAddModal(); });
+
+    ioCloseBtn.addEventListener("click", closeIoModal);
+    ioModal.addEventListener("click", (e) => { if (e.target === ioModal) closeIoModal(); });
+
+    renderBuilds();
+  </script>
+</body>
+</html>
