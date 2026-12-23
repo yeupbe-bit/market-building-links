@@ -853,6 +853,9 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
     .toast.toast-important { border-color: rgba(97, 253, 169, 0.24); }
+    .toast.toast-error { border-color: rgba(255, 92, 92, 0.55); background: #1f1a1e; }
+    .toast.toast-error .toast-text { color: #ffd4d4; }
+    .toast.toast-error .toast-ring path { stroke: rgba(255, 92, 92, 0.85); }
     .toast button {
       background: none; border: 0; color: var(--glow);
       font: inherit; font-size: 0.76rem; font-weight: 800; cursor: pointer;

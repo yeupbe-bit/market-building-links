@@ -352,11 +352,11 @@
       const rr = Math.min(r, W / 2, H / 2);
       return `M ${x + rr} ${y} H ${x + W - rr} A ${rr} ${rr} 0 0 1 ${x + W} ${y + rr} V ${y + H - rr} A ${rr} ${rr} 0 0 1 ${x + W - rr} ${y + H} H ${x + rr} A ${rr} ${rr} 0 0 1 ${x} ${y + H - rr} V ${y + rr} A ${rr} ${rr} 0 0 1 ${x + rr} ${y} Z`;
     }
-    function showToast(text, actionLabel, onAction, durationMs) {
+    function showToast(text, actionLabel, onAction, durationMs, isError = false) {
       const important = !!(actionLabel && onAction);
       const ms = durationMs || (important ? TOAST_IMPORTANT_MS : TOAST_MS);
       const el = document.createElement("div");
-      el.className = "toast" + (important ? " toast-important" : "");
+      el.className = "toast" + (important ? " toast-important" : "") + (isError ? " toast-error" : "");
       el.style.setProperty("--toast-dur", `${ms}ms`);
       const textEl = document.createElement("span");
       textEl.className = "toast-text";
@@ -538,8 +538,8 @@
         if (!response.ok || data.error) {
           throw new Error(data.error || `Request failed (${response.status})`);
         }
-        if (data.status === 404) {
-          throw new Error("Build not found (404)");
+        if (data.status !== 200) {
+          throw new Error(data.status === 404 ? "Build not found (404)" : "Build data unavailable");
         }
         const author = (data.author || "").trim() || fallbackAuthor;
         return {
@@ -1262,9 +1262,12 @@
         const clean = toAdd[i];
         setIoStatus(`Importing ${i + 1}/${total}...`);
         const meta = await scrapeMetadata(clean);
-        builds.unshift(meta);
-        if (meta._error) failed++;
-        else added++;
+        if (meta._error) {
+          failed++;
+        } else {
+          builds.unshift(meta);
+          added++;
+        }
         saveBuilds();
         renderBuilds();
       }
@@ -1275,11 +1278,13 @@
       uploadBtn.disabled = false;
 
       const parts = [];
-      parts.push(`Imported ${added + failed} (${added} scraped, ${failed} fallback)`);
+      parts.push(`Imported ${added} build${added === 1 ? "" : "s"}`);
+      if (failed) parts.push(`${failed} had no data and were skipped`);
       if (invalid) parts.push(`${invalid} invalid`);
       if (dupExisting) parts.push(`${dupExisting} already saved`);
       if (dupInput) parts.push(`${dupInput} duplicates in input`);
       setIoStatus(parts.join(" · "));
+      if (failed) showToast(`${failed} link${failed === 1 ? "" : "s"} had no data and were not added.`, null, null, 5000, true);
       ioTextarea.value = builds.map((b) => b.url).join("\n");
     }
 
@@ -1409,16 +1414,17 @@
 
       setAddStatus("Fetching build info…");
       const newBuild = await scrapeMetadata(cleanUrl);
+      if (newBuild._error) {
+        setAddStatus(newBuild._error, true);
+        showToast(newBuild._error, null, null, 4000, true);
+        return;
+      }
       newBuild.tags = sanitizeTags([...addSelectedTags]);
       builds.unshift(newBuild);
       saveBuilds();
       renderBuilds();
 
-      if (newBuild._error) {
-        setAddStatus(`Added with fallback (${newBuild._error})`, true);
-      } else {
-        setAddStatus(`Added "${newBuild.title}".`);
-      }
+      setAddStatus(`Added "${newBuild.title}".`);
       showToast(`Added "${newBuild.title}".`);
       buildUrlInput.value = "";
       setTimeout(closeAddModal, 700);
