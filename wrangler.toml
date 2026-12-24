@@ -1,6 +1,8 @@
 name = "builder-market"
 main = "worker/index.mjs"
 compatibility_date = "2026-12-11"
+# Keep preview URLs off, as in the original Worker settings.
+preview_urls = false
 
 # Workers Caching works on workers.dev and honors the Cache-Control headers
 # the Worker returns (public, max-age=300 for successes; no-store for errors).
