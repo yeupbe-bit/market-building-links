@@ -6,6 +6,7 @@ import {
   CACHE_CONTROL_SUCCESS,
   decodeHtmlEntities,
   handleRequest,
+  parseBuildUrl,
   parseHeadMeta,
 } from "../worker/index.mjs";
 
@@ -35,6 +36,7 @@ const VALID_HTML = `<!DOCTYPE html><html><head>
 <meta name="og:image" content="/img/ssr.png">
 </head><body>
 <meta name="og:title" content="From body, must be ignored">
+<meta name="og:bodykey" content="From body, must be ignored">
 <meta name="og:image" content="https://example.com/body.jpeg">
 </body></html>`;
 
@@ -56,15 +58,31 @@ test("decodeHtmlEntities decodes hex, decimal, named entities and keeps emoji", 
   assert.equal(decodeHtmlEntities(null), "");
 });
 
-test("parseHeadMeta reads meta tags in the head only", () => {
+test("parseHeadMeta reads meta tags in the head only in one pass", () => {
   const meta = parseHeadMeta(VALID_HTML);
   assert.equal(meta["og:title"], "Rocket\u{1F680} & Co's Build");
   assert.equal(meta["og:image"], "/img/ssr.png");
   assert.equal(meta["og:description"], "Check out Rocket's build!");
-  assert.equal(meta["og:title"], "Rocket\u{1F680} & Co's Build");
+  assert.equal(meta["og:bodykey"], undefined);
 });
 
-test("successful scrape returns 200 with cacheable response and decoded metadata", async () => {
+test("parseBuildUrl keeps original markdown, angle-bracket and host handling", () => {
+  assert.equal(
+    parseBuildUrl("<https://www.staticshiftracing.com/b/eHPXdnSi/>"),
+    "https://www.staticshiftracing.com/b/eHPXdnSi/"
+  );
+  assert.equal(
+    parseBuildUrl("[build](https://www.staticshiftracing.com/b/eHPXdnSi/)"),
+    "https://www.staticshiftracing.com/b/eHPXdnSi/"
+  );
+  assert.equal(
+    parseBuildUrl("staticshiftracing.com/b/eHPXdnSi"),
+    "https://www.staticshiftracing.com/b/eHPXdnSi/"
+  );
+  assert.equal(parseBuildUrl("https://example.com/b/eHPXdnSi/"), null);
+});
+
+test("successful scrape returns 200 with cacheable response and original metadata rules", async () => {
   const calls = mockFetch(() => new Response(VALID_HTML, { status: 200 }));
   const response = await handleRequest(scrapeRequest("https://www.staticshiftracing.com/b/eHPXdnSi/"));
   const body = await response.json();
@@ -74,9 +92,25 @@ test("successful scrape returns 200 with cacheable response and decoded metadata
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Cache-Control"), CACHE_CONTROL_SUCCESS);
   assert.equal(body.status, 200);
-  assert.equal(body.title, "Rocket\u{1F680} & Co");
+  assert.equal(body.title, "Rocket\u{1F680} & Co's Build");
   assert.equal(body.author, "Rocket\u{1F680} & Co");
   assert.equal(body.image, "https://www.staticshiftracing.com/img/ssr.png");
+});
+
+test("author falls back to og:description and title is synthesized for generic titles", async () => {
+  const html = `<html><head>
+<title>Static Shift Racing</title>
+<meta name="og:title" content="Static Shift Racing">
+<meta name="og:description" content="Nitro shared a build">
+</head><body></body></html>`;
+  mockFetch(() => new Response(html, { status: 200 }));
+  const response = await handleRequest(scrapeRequest("https://www.staticshiftracing.com/b/eHPXdnSi/"));
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(body.author, "Nitro");
+  assert.equal(body.title, "Nitro's Build");
+  assert.equal(body.image, "");
 });
 
 test("upstream 404 returns 404 and is not cached", async () => {
@@ -120,7 +154,7 @@ test("invalid build URL returns 400 without fetching", async () => {
   assert.equal(response.headers.get("Cache-Control"), CACHE_CONTROL_ERROR);
 });
 
-test("OPTIONS returns 204 with CORS headers", async () => {
+test("OPTIONS returns 204 with CORS headers and is not cached", async () => {
   const response = await handleRequest(
     new Request("https://builder-market.yeupbe.workers.dev/scrape", { method: "OPTIONS" })
   );
@@ -147,5 +181,6 @@ test("caching is configured for workers.dev and Cache API is not used", () => {
   assert.equal(CACHE_CONTROL_SUCCESS, "public, max-age=300");
   assert.equal(CACHE_CONTROL_ERROR, "no-store");
   assert.doesNotMatch(source, /caches\.default/);
-  assert.match(source, /"Cache-Control": cacheControl/);
+  assert.match(source, /"Cache-Control":\s*CACHE_CONTROL_SUCCESS/);
+  assert.match(source, /"Cache-Control":\s*CACHE_CONTROL_ERROR/);
 });

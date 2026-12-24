@@ -1,8 +1,12 @@
 name = "builder-market"
 main = "worker/index.mjs"
-compatibility_date = "2026-12-24"
+compatibility_date = "2026-12-11"
 
 # Workers Caching works on workers.dev and honors the Cache-Control headers
 # the Worker returns (public, max-age=300 for successes; no-store for errors).
 [cache]
+enabled = true
+
+# Match the live Worker settings: observability was enabled in the dashboard.
+[observability]
 enabled = true
