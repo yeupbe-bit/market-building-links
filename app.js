@@ -148,7 +148,7 @@
     const menuBtn       = document.getElementById("menuBtn");
     const menuBackdrop  = document.getElementById("menuBackdrop");
     const menuDropdown  = document.getElementById("menuDropdown");
-    const menuRandom    = document.getElementById("menuRandom");
+    const randomBtn    = document.getElementById("randomBtn");
     const menuIO        = document.getElementById("menuIO");
     const menuClear     = document.getElementById("menuClear");
 
@@ -800,7 +800,7 @@
       tagFilterQuery = "";
       if (tagSearchInput) tagSearchInput.value = "";
       renderTagBrowser();
-      openDialog(tagFilterModal, tagSearchInput);
+      openDialog(tagFilterModal, tagFilterCloseBtn);
       tagsFilterBtn.setAttribute("aria-expanded", "true");
     }
     function closeTagFilterModal() {
@@ -1297,17 +1297,16 @@
     dialogClosers.set(ioModal, closeIoModal);
     addBuildBtn.addEventListener("click", openAddModal);
 
-    menuRandom.addEventListener("click", () => {
+    randomBtn.addEventListener("click", () => {
       closeMenu();
       if (!builds.length) { showToast("Add a build first."); return; }
       const pick = builds[Math.floor(Math.random() * builds.length)];
-      markOpened(pick.id);
-      openInSsrApp(pick.url);
+      openModal(pick.id);
     });
     menuIO.addEventListener("click", openIoModal);
     menuClear.addEventListener("click", () => { closeMenu(); clearAllBuilds(); });
 
-    if (!["newest", "oldest", "authorAZ", "authorZA", "tagAZ", "recentOpen", "mostOpened"].includes(sortMode)) sortMode = "newest";
+    if (!["newest", "oldest"].includes(sortMode)) sortMode = "newest";
     sortSelect.value = sortMode;
     sortSelect.addEventListener("change", () => {
       sortMode = sortSelect.value;
@@ -1512,7 +1511,7 @@
       if (anyModalOpen) return;
       if (e.key === "/") {
         e.preventDefault();
-        searchInput.focus();
+        document.dispatchEvent(new Event("open-search"));
       } else if (e.key.toLowerCase() === "n") {
         e.preventDefault();
         openAddModal();

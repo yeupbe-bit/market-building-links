@@ -1029,18 +1029,30 @@
 
     /* ===== Tabs and icon toolbar, matching Social Build Market ===== */
     .sort-wrap[hidden] { display:none; }
-    .feed-tabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px; width:100%; flex-basis:100%; padding:4px; background:var(--inset); border:1px solid rgba(255,255,255,.08); border-radius:14px; }
-    .feed-tab { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; min-width:0; min-height:34px; padding:6px; border:0; border-radius:10px; background:transparent; color:var(--muted); font-size:.7rem; letter-spacing:1px; text-transform:uppercase; cursor:pointer; }
-    .feed-tab svg { width:14px; height:14px; flex-shrink:0; }
-    .feed-tab:hover { color:#fff; background:rgba(255,255,255,.06); }
-    .feed-tab.active { background:var(--accent); color:#0b161e; }
-    .feed-tab:focus-visible { outline:2px solid var(--glow); outline-offset:1px; }
-    select.feed-tab { appearance:none; -webkit-appearance:none; text-align:center; text-align-last:center; }
-    select.feed-tab option { background:var(--surface); color:#fff; }
     .fav-filter.icon-only { position:relative; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; }
     .fav-filter.icon-only .fav-count { position:absolute; top:-5px; right:-7px; min-width:17px; padding:0 4px; border-radius:999px; background:var(--inset); color:#fff; border:1px solid var(--accent-line); font-size:.6rem; line-height:15px; }
     .build-total { margin-right:auto; align-self:center; color:var(--muted); font-size:.75rem; }
     .build-total + #randomBtn { margin-left:auto; }
-    .main-container.switching { animation:feedIn .28s var(--ease); }
-    @keyframes feedIn { from { opacity:0; transform:translateY(8px); } }
-    @media (prefers-reduced-motion: reduce) { .main-container.switching { animation:none; } }
+    .search-wrap[hidden] { display:none; }
+    .header-actions .fav-filter.active, .order-btn.active { background:var(--accent); color:#0b161e; }
+    .order-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+    .order-btn { min-height:38px; border:1px solid rgba(255,255,255,.1); border-radius:999px; background:var(--inset); color:var(--muted); cursor:pointer; }
+    .toolbar .search-wrap { flex:0 0 100%; }
+    @media (max-width:430px) { .header-actions { gap:6px; } .top-box h1 { font-size:1.35rem; } }
+
+    /* ===== Simple animations ===== */
+    @keyframes riseIn { from { opacity:0; transform:translateY(10px); } }
+    @keyframes dropIn { from { opacity:0; transform:translateY(-6px); } }
+    @keyframes popIn { from { opacity:0; scale:.95; } }
+    @keyframes roll { to { rotate:360deg; } }
+    #buildsGrid.entering > * { animation:riseIn .3s ease backwards; }
+    #buildsGrid.entering > :nth-child(2) { animation-delay:.05s; }
+    #buildsGrid.entering > :nth-child(3) { animation-delay:.1s; }
+    #buildsGrid.entering > :nth-child(n+4) { animation-delay:.15s; }
+    .toolbar .search-wrap:not([hidden]) { animation:dropIn .2s ease; }
+    .modal-backdrop.open .modal-window { animation:popIn .22s ease; }
+    #randomBtn.rolling svg { animation:roll .4s ease; }
+    #addBuildBtn:active, .fav-filter:active, .order-btn:active { scale:.93; }
+    @media (prefers-reduced-motion: reduce) {
+      #buildsGrid.entering > *, .toolbar .search-wrap, .modal-backdrop.open .modal-window, #randomBtn.rolling svg { animation:none !important; }
+    }
